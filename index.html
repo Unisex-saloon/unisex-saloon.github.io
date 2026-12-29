@@ -1,0 +1,120 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Unisex Salon</title>
+<link href="https://fonts.googleapis.com/css2?family=Rozha+One&family=Mukta:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#2b1438;--pink:#c81e64;--gold:#ffb627;--bg:#f2f7f5;--card:#fff}
+*{box-sizing:border-box}body{margin:0;font:16px/1.5 Mukta,sans-serif;background:var(--bg);color:var(--ink)}
+h1,h2{font-family:'Rozha One',serif;font-weight:400;line-height:1.2}
+header{position:sticky;top:0;z-index:2;background:var(--ink);color:#fff;padding:10px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+header b{flex:1;font:22px 'Rozha One'}
+.pole{height:14px;background:repeating-linear-gradient(45deg,var(--pink) 0 14px,#fff 14px 28px,#2456c8 28px 42px,#fff 42px 56px);animation:p 3s linear infinite;background-size:79px 100%}
+@keyframes p{to{background-position:79px 0}}@media(prefers-reduced-motion){.pole{animation:none}}
+main{max-width:900px;margin:auto;padding:16px}
+.hero{background:var(--pink);color:#fff;padding:36px 20px;border-radius:120px 120px 12px 12px;text-align:center}.hero h1{font-size:2.4rem;margin:8px}
+.offer{background:var(--gold);border:2px dashed var(--ink);padding:10px 14px;margin:10px 0;border-radius:8px;font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.card{background:var(--card);padding:14px;border-radius:12px;border-bottom:4px solid var(--ink);margin-bottom:10px;overflow-wrap:anywhere}
+img{max-width:100%;border-radius:8px}
+button{font:600 15px Mukta;background:var(--pink);color:#fff;border:0;border-radius:20px;padding:7px 14px;cursor:pointer;margin:3px 3px 3px 0}
+button.alt{background:var(--gold);color:var(--ink)}button:disabled{background:#bbb}
+input,select,textarea{font:16px Mukta;width:100%;padding:9px;margin:4px 0;border:1px solid #998;border-radius:8px}
+.wa{display:inline-block;background:#146c43;color:#fff;border-radius:20px;padding:7px 14px;margin:3px 3px 3px 0;text-decoration:none;font-weight:600}
+body{min-height:100vh;display:flex;flex-direction:column}main{width:100%;flex:1}
+footer{background:var(--ink);color:#fff;padding:24px 16px;text-align:center;overflow-wrap:anywhere}footer h2{margin:0 0 8px}footer p{margin:4px 0}
+footer a,.hero p a{color:inherit;display:inline-block;padding:4px 0}.by{border-top:1px solid #ffffff40;margin-top:14px!important;padding-top:12px}
+.addr{white-space:pre-wrap}#dg img{max-height:40vh}
+</style></head><body>
+<header id="top"></header><div class="pole"></div><main id="m"></main><footer id="ft"></footer><dialog id="dg" style="max-width:90%;width:420px;border:0;border-radius:14px"></dialog>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script><script>
+firebase.initializeApp({apiKey:"AIzaSyCx3VgsOpO3UoDHqk_wZqrwhT-DnwqWcNI",authDomain:"salon-c7a64.firebaseapp.com",projectId:"salon-c7a64",storageBucket:"salon-c7a64.firebasestorage.app",messagingSenderId:"921750257958",appId:"1:921750257958:web:e3772b5b86c04c05e781e7"});
+const au=firebase.auth(),db=firebase.firestore(),M=db.doc('pub/main');
+let P={admins:['7340443199'],services:[{id:1,n:'Hair Cut',p:200,d:'For men and women'},{id:2,n:'Head Massage / Spa',p:300,d:'Relaxing massage and spa'}],offers:[],cfg:{name:'Royal Cuts Unisex Salon',off:-1,terms:'',times:[10,11,12,13,14,15,16,17,18,19].map(n=>n+':00')}};
+let me='',view='home',day='',S={},B=[],U={},R=[],subs=[],key='',exists=null,first={};
+const $=i=>document.getElementById(i),v=i=>$(i).value.trim(),E=n=>n+'@salon.app';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const isA=()=>!!me&&P.admins.includes(me);
+const phone=s=>{s=s.replace(/[\s-]/g,'').replace(/^(\+91|91(?=\d{10}$)|0)/,'');return /^[6-9]\d{9}$/.test(s)?s:''};
+const T=t=>{const [h,m]=t.split(':');return (h%12||12)+':'+m+' '+(h<12?'AM':'PM')};
+const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
+onunhandledrejection=e=>alert('Could not complete: '+(e.reason.code||e.reason.message));
+function toast(t){const d=document.createElement('div');d.className='offer';d.style.cssText='position:fixed;bottom:12px;left:12px;right:12px;z-index:9';d.textContent='🔔 '+t;document.body.append(d);setTimeout(()=>d.remove(),8000)}
+const save=()=>M.set(P);
+// Service photos live in `pic`; the old `img` field is dropped on load, so the next admin save clears it from the database.
+const tel=()=>P.cfg.tel||'7737222014',telA=n=>`<a href="tel:+91${n}">📞 +91 ${n}</a>`,mailA=()=>P.cfg.email?`<a href="mailto:${esc(P.cfg.email)}">✉️ ${esc(P.cfg.email)}</a>`:'';
+const foot=()=>`<h2>Contact us</h2>${P.cfg.addr?`<p class="addr">📍 ${esc(P.cfg.addr)}</p>`:''}<p>${telA(esc(tel()))}</p>${P.cfg.email?`<p>${mailA()}</p>`:''}<p class="by">Made by <b>Mithil Bansal</b><br>${telA('7737222014')}</p>`;
+function listen(){const k=me+isA()+exists;if(k===key)return;key=k;subs.forEach(f=>f());subs=[];B=[];U={};first={};if(!me)return;
+ const a=isA();if(a&&exists===false)save();
+ subs.push((a?db.collection('bookings'):db.collection('bookings').where('u','==',me)).onSnapshot(q=>{
+  if(first.b)q.docChanges().forEach(c=>{const b=c.doc.data();if(a&&c.type==='added')toast('New booking: '+b.sn+', '+T(b.time));else if(c.type==='modified')toast(b.sn+' '+T(b.time)+': '+names[b.st])});
+  first.b=1;B=q.docs.map(d=>({...d.data(),id:d.id})).sort((x,y)=>(y.date+y.time).localeCompare(x.date+x.time));render()}));
+ subs.push(a?db.collection('users').onSnapshot(q=>{q.forEach(d=>U[d.id]=d.data());render()}):db.doc('users/'+me).onSnapshot(d=>{if(d.exists)U[me]=d.data();render()}))}
+au.onAuthStateChanged(u=>{me=u?u.email.split('@')[0]:'';if(view==='auth'&&me)view='home';listen();render()});
+M.onSnapshot(d=>{exists=d.exists;if(d.exists){P=d.data();P.services.forEach(s=>delete s.img)}listen();render()});
+db.collection('slots').onSnapshot(q=>{S={};q.forEach(d=>S[d.id]=d.data().by);render()});
+db.collection('reviews').onSnapshot(q=>{R=q.docs.map(d=>({...d.data(),id:d.id}));render()});
+function go(x){view=x;render(1);scrollTo(0,0)}
+async function login(){const p=phone(v('lp'));try{await au.signInWithEmailAndPassword(E(p),$('lw').value)}catch(e){alert('Wrong number or password.')}}
+async function signup(){const p=phone(v('sp')),n=v('sn'),ad=v('sa'),g=v('sg'),w=$('sw').value;
+ if(!n||!ad||!g||!p||w.length<6)return alert('Fill in name, address, gender, a valid Indian number and a 6+ character password.');
+ if(P.admins.includes(p))return alert('Please log in with this number.');
+ await au.createUserWithEmailAndPassword(E(p),w);await db.doc('users/'+p).set({name:n,addr:ad,g});go('book')}
+async function book(t){const s=P.services.find(s=>s.id==v('bs')),u=U[me];if(!s||!u)return alert('Account details are missing.');
+ const k=day+'_'+t,w=db.batch();w.set(db.doc('slots/'+k),{by:me});w.set(db.collection('bookings').doc(),{u:me,sn:s.n,price:s.p,date:day,time:t,st:'req'});
+ try{await w.commit();toast('Request sent. Now send it on WhatsApp too.')}catch(e){alert('This slot was just booked. Choose another.')}}
+async function setSt(id,st){const b=B.find(b=>b.id===id),w=db.batch();w.update(db.doc('bookings/'+id),{st});if(st==='rej'||st==='cancel')w.delete(db.doc('slots/'+b.date+'_'+b.time));await w.commit()}
+function block(k){if(!S[k])db.doc('slots/'+k).set({by:'busy'});else if(S[k]==='busy')db.doc('slots/'+k).delete();else alert('This time is booked by a customer. Use "Not free" on the request.')}
+function slots(adm){if(!day)return'';if(new Date(day+'T12:00').getDay()==P.cfg.off)return'<p>The salon is closed on this day.</p>';
+ return P.cfg.times.map(t=>{const k=day+'_'+t,x=S[k],past=new Date(day+'T'+t.padStart(5,'0'))<new Date(),l=x?(x==='busy'?'Busy':'Booked'):past&&!adm?'Past':'Free';
+ return `<button class="${x?'':'alt'}" ${!adm&&(x||past)?'disabled':''} onclick="${adm?`block('${k}')`:`book('${t}')`}">${T(t)} ${l}</button>`}).join('')}
+const names={req:'Waiting for approval',conf:'Confirmed',done:'Completed',rej:'Declined',cancel:'Cancelled'};
+const wa=(p,t)=>`<a class="wa" target="_blank" rel="noopener" href="https://wa.me/91${p}?text=${encodeURIComponent(t)}">Send on WhatsApp${isA()||P.admins.length<2?'':' ('+p+')'}</a>`;
+const okd={};
+function ask(id){$('dg').innerHTML=`<h2>Terms & Policy</h2><div style="white-space:pre-wrap;max-height:40vh;overflow:auto">${esc(P.cfg.terms)||'No terms added yet.'}</div><p><b>Have you read all the Terms & Policies?</b></p><p id="nm" role="alert"></p><button onclick="okd['${id}']=1;$('dg').close();render()">Yes</button><button class="alt" onclick="$('nm').textContent='Please read the Terms & Policies first.'">No</button>`;$('dg').showModal()}
+function bk(b){const u=U[b.u]||{},btn=(s,l)=>`<button onclick="setSt('${b.id}','${s}')">${l}</button>`,w=b.date+' '+T(b.time),send=t=>P.admins.map(p=>wa(p,t)).join('');
+ let x=`<div class="card"><b>${esc(b.sn)} ₹${b.price}</b><br>${w}: ${names[b.st]}<br>`;
+ if(isA()){x+=`${esc(u.name)} (${esc(u.g)}), +91 ${b.u}<br>`+(b.st==='req'?btn('conf','Accept (I am free)')+btn('rej','Not free'):b.st==='conf'?btn('done','Mark completed'):'');
+  if(b.st==='conf')x+=wa(b.u,`Haan ${u.name}, aap aa sakte ho. ${b.sn}, ${w}.`);
+  if(b.st==='rej')x+=wa(b.u,`Sorry ${u.name}, ${w} par hum free nahi hain. Koi aur time book kar lijiye.`)}
+ else{if(b.st==='req')x+=okd[b.id]?send(`Nayi booking: ${u.name}, ${b.sn}, ${w}. Aap free ho?`):`<button onclick="ask('${b.id}')">Continue</button>`;
+  if(b.st==='cancel')x+=send(`Meri booking cancel kar dijiye: ${b.sn}, ${w}.`);if(b.st==='req'||b.st==='conf')x+=btn('cancel','Cancel')}
+ return x+'</div>'}
+const inp=(id,ph,type='text',val='')=>`<input id="${id}" type="${type}" placeholder="${ph}" aria-label="${ph}" value="${esc(val)}">`;
+const sel=(id,l)=>`<select id="${id}" aria-label="${id}">${l.map(([a,b])=>`<option value="${a}">${b}</option>`).join('')}</select>`;
+const terms=()=>P.cfg.terms?`<h2>Terms & policy</h2><div class="card" style="white-space:pre-wrap">${esc(P.cfg.terms)}</div>`:'';
+function home(){return `<div class="hero"><h1>${esc(P.cfg.name)}</h1><p>Style for women and men.</p><button class="alt" onclick="go('${me?(isA()?'admin':'book'):'auth'}')">Book a seat</button><p>${telA(esc(tel()))}${P.cfg.email?'<br>'+mailA():''}</p></div>${P.offers.map(o=>`<div class="offer">🎉 ${esc(o)}</div>`).join('')}<h2>Services</h2><div class="grid">${P.services.map(s=>`<div class="card">${s.pic?`<img src="${esc(s.pic)}" alt="${esc(s.n)}">`:'✂️'}<h2>${esc(s.n)}</h2><b>₹${s.p}</b><p>${esc(s.d)}</p></div>`).join('')}</div>${terms()}<h2>Customer reviews</h2>${R.map(r=>`<div class="card">${'⭐'.repeat(Math.min(5,r.s))}<br>${esc(r.t)}<br><b>${esc(r.n)}</b>${isA()?` <button onclick="db.doc('reviews/${r.id}').delete()">Delete</button>`:''}</div>`).join('')||'<p>No reviews yet.</p>'}${me&&!isA()?sel('rs',[5,4,3,2,1].map(n=>[n,n+' star']))+inp('rt','Write your review')+'<button onclick="review()">Post review</button>':''}`}
+function review(){const t=v('rt');if(t&&U[me]){db.collection('reviews').add({n:U[me].name,s:+v('rs'),t});$('rt').value=''}}
+const auth=()=>`<div class="card"><h2>Login</h2>${inp('lp','+91 mobile number','tel')}${inp('lw','Password','password')}<button onclick="login()">Login</button></div><div class="card"><h2>New account</h2>${inp('sn','Full name')}${inp('sa','Address')}${sel('sg',[['','Select gender'],['Male','Male'],['Female','Female']])}${inp('sp','+91 mobile number','tel')}${inp('sw','Create a password','password')}<button onclick="signup()">Create account</button></div>`;
+const bookView=()=>`<h2>Book a seat</h2>${sel('bs',P.services.map(s=>[s.id,esc(s.n)+' ₹'+s.p]))}<input type="date" aria-label="Date" min="${today()}" value="${day}" onchange="day=this.value;render()">${slots()}${terms()}<h2>My bookings</h2>${B.map(bk).join('')}`;
+function admin(){const c=P.cfg;return `<h2>Bookings</h2>${B.map(bk).join('')||'<p>No requests yet.</p>'}<h2>Free / busy time</h2><input type="date" aria-label="Date" value="${day}" onchange="day=this.value;render()">${slots(1)}
+<h2>My booking times</h2><div class="card">${sel('th',[...Array(12)].map((_,i)=>[i+1,i+1]))}${sel('tm',['00','15','30','45'].map(m=>[m,m]))}${sel('tp',[['AM','AM'],['PM','PM']])}<button onclick="addT()">Add time</button><br>${c.times.map((t,i)=>`<button class="alt" onclick="P.cfg.times.splice(${i},1);save()">${T(t)} ✕</button>`).join('')}</div>
+<h2>Offers</h2>${inp('of','Write a new offer')}<button onclick="if(v('of')){P.offers.push(v('of'));$('of').value='';save()}">Add offer</button>${P.offers.map((o,i)=>`<div class="offer">${esc(o)} <button onclick="P.offers.splice(${i},1);save()">Delete</button></div>`).join('')}
+<h2>Services</h2><div class="card">${inp('an','Service name')}${inp('ap','Price ₹','number')}${inp('ad','Details')}<button onclick="addS()">Add service</button></div>${P.services.map((s,i)=>`<div class="card"><b>${esc(s.n)} ₹${s.p}</b><br><button onclick="edit(${i},'p','New price')">Price</button><button onclick="edit(${i},'d','Details')">Details</button><button onclick="if(confirm('Delete?')){P.services.splice(${i},1);save()}">Delete</button></div>`).join('')}
+<h2>Service photos</h2><div class="card"><p>Add, change or remove the photo of a service.</p><button onclick="photos()">Open photo box</button></div>
+<h2>Shop address</h2><div class="card"><textarea id="sad" rows="3" placeholder="Shop no., street, area, city, PIN code" aria-label="Shop address">${esc(c.addr)}</textarea><button onclick="saveAddr()">Save address</button></div>
+<h2>Contact details</h2><div class="card"><p>Shown on the home page and at the bottom of every page.</p>Contact number${inp('ctl','Contact number','tel',tel())}Email ID${inp('cem','Email ID','email',c.email)}<button onclick="saveContact()">Save contact</button></div>
+<h2>Customers</h2>${Object.entries(U).filter(([p])=>!P.admins.includes(p)).map(([p,u])=>{const l=B.filter(b=>b.u===p&&b.st==='done');return `<div class="card"><b>${esc(u.name)}</b> (${esc(u.g)}), +91 ${p}<br>${esc(u.addr)}<br>Visits: ${l.length}<br>${l.map(b=>esc(b.sn)+' ('+b.date+')').join(', ')}</div>`}).join('')}
+<h2>Settings</h2><div class="card">Salon name${inp('cn','Name','text',c.name)}Weekly off${sel('cf',['None','Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'].map((n,i)=>[i-1,n]))}Terms & policy<textarea id="ct" rows="6" aria-label="Terms">${esc(c.terms)}</textarea><button onclick="cfg()">Save</button></div>
+<div class="card"><h2>Change password</h2>${inp('po','Current password','password')}${inp('pn','New password (8+)','password')}<button onclick="pass()">Update</button></div>
+<div class="card"><h2>Admins (max 2)</h2><p>To change your number: add the new one, log in with it, then remove the old one.</p>${P.admins.map(p=>`+91 ${p} ${p===me?'(you)':`<button onclick="P.admins=P.admins.filter(a=>a!=='${p}');save()">Remove</button>`}<br>`).join('')}${P.admins.length<2?inp('a2','Number of an existing account','tel')+'<button onclick="add2()">Add admin</button>':''}</div>
+<h2>Registered numbers (${accts().length})</h2><div class="card">${accts().map((p,i)=>`${i+1}. <a href="tel:+91${esc(p)}">+91 ${esc(p)}</a> ${esc(U[p]?.name)}${P.admins.includes(p)?' (admin)':''}<br>`).join('')}</div>`}
+const accts=()=>[...new Set([...P.admins,...Object.keys(U)])];
+function saveAddr(){P.cfg.addr=v('sad');save().then(()=>toast('Address saved.'))}
+function saveContact(){const t=phone(v('ctl')),e=v('cem');if(!t)return alert('Enter a valid Indian mobile number.');if(e&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e))return alert('Enter a valid email ID.');
+ Object.assign(P.cfg,{tel:t,email:e});$('ctl').value=t;save().then(()=>toast('Contact details saved.'))}
+function addT(){const t=String(v('th')%12+(v('tp')==='PM'?12:0)).padStart(2,'0')+':'+v('tm');if(!P.cfg.times.includes(t)){P.cfg.times.push(t);P.cfg.times.sort();save()}}
+function addS(){const n=v('an'),p=+v('ap');if(!n||p<=0)return alert('Enter a name and price.');P.services.push({id:Date.now(),n,p,d:v('ad')});['an','ap','ad'].forEach(i=>$(i).value='');save()}
+function edit(i,f,l){const x=prompt(l,P.services[i][f]);if(x===null||f==='p'&&!(+x>0))return;P.services[i][f]=f==='p'?+x:x;save()}
+function photos(id=P.services[0]?.id,msg=''){const s=P.services.find(s=>s.id==id),d=$('dg');
+ d.innerHTML=`<h2>Service photos</h2>${s?`${sel('ps',P.services.map(s=>[s.id,esc(s.n)]))}<div style="margin:8px 0">${s.pic?`<img src="${esc(s.pic)}" alt="${esc(s.n)}">`:'<p>No photo for this service.</p>'}</div><input type="file" accept="image/*" aria-label="Choose photo" onchange="photo(this,${s.id})">${s.pic?`<button onclick="setPic(${s.id})">Remove photo</button>`:''}`:'<p>Add a service first.</p>'}<p role="status">${msg}</p><button class="alt" onclick="$('dg').close()">Close</button>`;
+ if(s){$('ps').value=s.id;$('ps').onchange=e=>photos(e.target.value)}if(!d.open)d.showModal()}
+async function setPic(id,pic){const s=P.services.find(s=>s.id==id);if(!s)return;const old=s.pic;if(pic)s.pic=pic;else delete s.pic;
+ try{await save();photos(id,pic?'Photo saved.':'Photo removed.')}catch(e){const t=P.services.find(s=>s.id==id);if(t){if(old)t.pic=old;else delete t.pic}photos(id,'Could not save the photo. Please try again.')}}
+function photo(el,id){const f=el.files[0];if(!f)return;const im=new Image;im.onerror=()=>photos(id,'This file could not be opened. Choose a JPG or PNG photo.');im.onload=()=>{const c=document.createElement('canvas'),k=Math.min(1,400/im.width);c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(im.src);setPic(id,c.toDataURL('image/jpeg',.6))};im.src=URL.createObjectURL(f)}
+function cfg(){Object.assign(P.cfg,{name:v('cn'),off:+v('cf'),terms:v('ct')});save().then(()=>toast('Saved.'))}
+async function pass(){const n=$('pn').value;if(n.length<8)return alert('Use 8+ characters.');const u=au.currentUser;await u.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(u.email,$('po').value));await u.updatePassword(n);$('po').value=$('pn').value='';toast('Password updated.')}
+async function add2(){const p=phone(v('a2'));if(!p||!(await db.doc('users/'+p).get()).exists)return alert('First create an account on this website with that number.');P.admins.push(p);save()}
+function render(fresh){const keep={},f=document.activeElement.id;if(!fresh)document.querySelectorAll('#m [id]:is(input,select,textarea)').forEach(e=>keep[e.id]=e.value);
+ $('top').innerHTML=`<b>✂️ Salon</b><button onclick="go('home')">Home</button>${me?`<button onclick="go('${isA()?'admin':'book'}')">${isA()?'Admin':'Booking'}</button><button class="alt" onclick="au.signOut();go('home')">Logout</button>`:`<button class="alt" onclick="go('auth')">Login</button>`}`;
+ $('m').innerHTML=view==='auth'&&!me?auth():view==='book'&&me&&!isA()?bookView():view==='admin'&&isA()?admin():home();$('ft').innerHTML=foot();
+ if($('cf'))$('cf').value=P.cfg.off;for(const i in keep)if($(i))$(i).value=keep[i];if(f&&$(f))$(f).focus()}
+render();
+</script></body></html>
